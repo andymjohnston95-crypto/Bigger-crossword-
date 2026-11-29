@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Bigger Crossword</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<style>
+/* VOICE: a puzzle-pad page torn out for friends — cheerful, plain, newsagent-shelf British
+   IDEA: the 25x25 quick crossword from the back of the puzzle pad, a notch harder
+   PICTURE: the grid itself, black squares and all, filling the first screen
+   COLOUR and TYPE: sky blue ground, deep navy, one yellow for the live square; Archivo condensed heavy titles
+   LAYOUT: title strip, board, sticky clue bar, tools, then Across / Down lists */
+:root{color-scheme:light dark;
+--bg:light-dark(#d9eefb,#0d2147);--band:light-dark(#1b3f86,#081733);--ink:light-dark(#0b1d40,#e8f1fb);
+--soft:light-dark(#43597f,#a9bcd8);--card:light-dark(#fff,#13295a);--line:light-dark(#b9d6ee,#25407a);
+--sky:#3fa3dc;--yel:#ffd23f;--word:#bfe2fa;--paper:#fff;--blk:#121212;--bad:#d7262b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;
+background-image:radial-gradient(light-dark(#c4e3f7,#122a58) 1.6px,transparent 1.8px);background-size:14px 14px}
+header{background:var(--band);color:#fff;padding:14px max(4vw,14px) 12px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 16px}
+h1{margin:0;font-weight:850;font-stretch:72%;font-size:clamp(32px,7vw,50px);line-height:1.02;letter-spacing:-.01em}
+h1 span{color:var(--yel)}
+.meta{font-size:14px;color:#c9dbf5;flex:1 1 200px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;background:#ffffff1f;border-radius:99px;padding:4px 10px;color:#fff}
+.pill i{width:8px;height:8px;border-radius:50%;background:#9aa;display:inline-block}
+.pill.live i{background:#4be08a;box-shadow:0 0 0 3px #4be08a33}
+main{max-width:1300px;margin:0 auto;padding:14px max(3vw,10px) 120px;display:grid;gap:16px}
+@media(min-width:1000px){main{grid-template-columns:minmax(0,auto) minmax(300px,1fr);align-items:start}.clues{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
+.boardwrap{background:var(--card);border-radius:14px;padding:10px;box-shadow:0 6px 0 light-dark(#a9cdec,#061330)}
+.scroller{overflow:auto;max-height:min(72vh,860px);border-radius:6px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.grid{--cs:34px;display:grid;grid-template-columns:repeat(25,var(--cs));grid-auto-rows:var(--cs);background:var(--blk);border:2px solid var(--blk);width:max-content;gap:1px;margin:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.grid.fit{--cs:calc((min(100vw,900px) - 2*max(3vw,10px) - 26px - 26px)/25)}
+.c{background:var(--paper);position:relative;display:grid;place-items:center;cursor:pointer;color:#0b1d40;font-weight:700;font-size:calc(var(--cs)*.6);line-height:1}
+.c.b{background:var(--blk);cursor:default}
+.c sup{position:absolute;top:1px;left:2px;font-size:max(7px,calc(var(--cs)*.27));font-weight:600;color:#222;line-height:1}
+.c.w{background:var(--word)}.c.cur{background:var(--yel)}
+.c.bad{color:var(--bad);text-decoration:line-through;text-decoration-thickness:2px}
+.c.rev::after{content:"";position:absolute;right:2px;top:2px;border:4px solid transparent;border-top-color:var(--bad);border-right-color:var(--bad)}
+.c.pop{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(.6);opacity:.3}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.c.pop{animation:none}}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{font:inherit;font-size:15px;font-weight:650;min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+button.pri{background:var(--band);border-color:var(--band);color:#fff}
+.who{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--soft);margin-top:10px}
+.who b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.clues{background:var(--card);border-radius:14px;padding:6px 16px 16px;box-shadow:0 6px 0 light-dark(#a9cdec,#061330)}
+.cols{display:grid;gap:4px 24px}
+@media(min-width:620px) and (max-width:999px){.cols{grid-template-columns:1fr 1fr}}
+h2{font-stretch:72%;font-weight:850;font-size:26px;margin:14px 0 6px;color:var(--band)}
+:root[data-theme=dark] h2{color:var(--yel)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) h2{color:var(--yel)}}
+ol{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:2.2em 1fr;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:16px}
+li span:first-child{font-weight:800}
+li.on{background:var(--word);color:#0b1d40}li.done{color:var(--soft)}li.done .q{text-decoration:line-through;text-decoration-color:#7c90b066}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);color:#fff;display:flex;align-items:center;gap:6px;padding:8px max(3vw,8px) calc(8px + env(safe-area-inset-bottom))}
+.bar button{background:transparent;border-color:#ffffff40;color:#fff;width:48px;padding:0;font-size:22px;flex:none}
+.bar .q{flex:1;font-size:17px;line-height:1.3;cursor:pointer;padding:4px 2px}
+.bar .q small{display:block;color:var(--yel);font-weight:700;font-size:13px}
+#kb{position:fixed;left:-200px;top:40%;width:40px;height:30px;font-size:16px;opacity:0;border:0}
+.dlg{position:fixed;inset:0;background:#0008;display:none;place-items:center;z-index:9;padding:20px}
+.dlg.show{display:grid}
+.dlg div{background:var(--card);color:var(--ink);border-radius:14px;padding:20px;max-width:360px}
+.dlg p{margin:0 0 14px}
+.done-banner{display:none;background:var(--yel);color:#0b1d40;border-radius:12px;padding:12px 16px;font-weight:700;margin-top:10px}
+.done-banner.show{display:block}
+</style>
+</head>
+<body>
+<header>
+  <h1>The <span>Bigger</span> Crossword</h1>
+  <div class="meta">25 × 25 quick crossword · 101 clues · a notch trickier · fill it in together</div>
+  <span class="pill" id="status"><i></i><span>Connecting…</span></span>
+</header>
+<main>
+  <section>
+    <div class="boardwrap">
+      <div class="scroller" id="scroller"><div class="grid" id="grid"></div></div>
+    </div>
+    <div class="tools">
+      <button id="zoom">Whole grid</button>
+      <button id="chkW">Check word</button>
+      <button id="chkA">Check grid</button>
+      <button id="revL">Reveal letter</button>
+      <button id="clr">Clear grid</button>
+    </div>
+    <div class="done-banner" id="solved">Solved! Every square is right. Nice work, team.</div>
+    <div class="who" id="who"></div>
+  </section>
+  <aside class="clues">
+    <div class="cols">
+      <div><h2>Across</h2><ol id="A"></ol></div>
+      <div><h2>Down</h2><ol id="D"></ol></div>
+    </div>
+  </aside>
+</main>
+<div class="bar">
+  <button id="prev" aria-label="Previous clue">‹</button>
+  <div class="q" id="cq"><small></small><span></span></div>
+  <button id="next" aria-label="Next clue">›</button>
+</div>
+<input id="kb" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Type a letter">
+<div class="dlg" id="dlg"><div><p>Clear every letter for everyone playing? This can't be undone.</p><button class="pri" id="yes">Clear it</button> <button id="no">Keep going</button></div></div>
+<script>
+{
+const P={"w":25,"h":25,"clues":[{"n":1,"d":"A","r":0,"c":0,"a":"ARSENAL","q":"Gunners' armoury"},{"n":5,"d":"A","r":0,"c":9,"a":"INTERVAL","q":"Time for an ice cream at the theatre"},{"n":10,"d":"A","r":0,"c":18,"a":"BALLAD","q":"Song that tells a story"},{"n":15,"d":"A","r":2,"c":0,"a":"TRANSIT","q":"Ford van, or passage"},{"n":16,"d":"A","r":2,"c":8,"a":"ALTER","q":"Take in, as a dress"},{"n":17,"d":"A","r":2,"c":14,"a":"NAG","q":"Old horse, or go on and on"},{"n":18,"d":"A","r":2,"c":18,"a":"NOD","q":"Off to the land of ___"},{"n":19,"d":"A","r":2,"c":22,"a":"TAP","q":"Gentle knock, or a pub fixture"},{"n":20,"d":"A","r":4,"c":0,"a":"RAIN","q":"Come down in buckets"},{"n":21,"d":"A","r":4,"c":5,"a":"ZEALOT","q":"True believer, to a fault"},{"n":23,"d":"A","r":4,"c":13,"a":"ALE","q":"Real ___"},{"n":24,"d":"A","r":4,"c":17,"a":"ELF","q":"The shoemaker's little helper"},{"n":26,"d":"A","r":4,"c":22,"a":"CAN","q":"Is able, or a tin"},{"n":30,"d":"A","r":6,"c":0,"a":"INN","q":"Coaching stop"},{"n":31,"d":"A","r":6,"c":4,"a":"NOSTALGIA","q":"Longing for the good old days"},{"n":33,"d":"A","r":6,"c":14,"a":"ARENA","q":"Sphere of activity"},{"n":34,"d":"A","r":6,"c":20,"a":"ERODE","q":"Eat away"},{"n":35,"d":"A","r":8,"c":1,"a":"ASH","q":"Lent begins on this Wednesday"},{"n":37,"d":"A","r":8,"c":5,"a":"LEA","q":"Grassland, in poetry"},{"n":38,"d":"A","r":8,"c":9,"a":"BRASS","q":"Cheek, or the top officers"},{"n":39,"d":"A","r":8,"c":15,"a":"SOD","q":"Piece of turf"},{"n":40,"d":"A","r":8,"c":19,"a":"OTTER","q":"Holt dweller"},{"n":45,"d":"A","r":10,"c":0,"a":"WHALE","q":"Have a ___ of a time"},{"n":46,"d":"A","r":10,"c":6,"a":"TERRIER","q":"Part-time soldier, or a dog that goes to ground"},{"n":48,"d":"A","r":10,"c":15,"a":"SANDCASTLE","q":"It's built to be knocked down by the tide"},{"n":52,"d":"A","r":12,"c":1,"a":"NINETEEN","q":"Talking ___ to the dozen"},{"n":54,"d":"A","r":12,"c":10,"a":"SALTIRE","q":"Scotland's flag"},{"n":55,"d":"A","r":12,"c":20,"a":"YEAST","q":"Rising agent"},{"n":57,"d":"A","r":14,"c":0,"a":"PALE","q":"Beyond the ___"},{"n":58,"d":"A","r":14,"c":5,"a":"APE","q":"Copy slavishly"},{"n":60,"d":"A","r":14,"c":9,"a":"ERA","q":"Age"},{"n":61,"d":"A","r":14,"c":16,"a":"LANDSLIDE","q":"Crushing election win"},{"n":67,"d":"A","r":16,"c":2,"a":"CLARINET","q":"The cat in Peter and the Wolf"},{"n":68,"d":"A","r":16,"c":11,"a":"ORB","q":"Sphere carried at a coronation"},{"n":70,"d":"A","r":16,"c":15,"a":"WATERLOO","q":"Napoleon's last stand"},{"n":73,"d":"A","r":18,"c":1,"a":"SNAG","q":"Catch"},{"n":74,"d":"A","r":18,"c":9,"a":"TACT","q":"Diplomacy"},{"n":75,"d":"A","r":18,"c":14,"a":"OPEN","q":"Frank, or a golf championship"},{"n":76,"d":"A","r":18,"c":19,"a":"TOT","q":"Wee dram"},{"n":80,"d":"A","r":20,"c":0,"a":"PILGRIM","q":"Chaucer's storyteller, for one"},{"n":82,"d":"A","r":20,"c":8,"a":"AID","q":"Live ___ (1985 concert)"},{"n":83,"d":"A","r":20,"c":12,"a":"OMEN","q":"Portent"},{"n":84,"d":"A","r":20,"c":17,"a":"YEN","q":"Craving"},{"n":85,"d":"A","r":20,"c":21,"a":"EPIC","q":"Iliad, or Odyssey"},{"n":87,"d":"A","r":22,"c":0,"a":"OCEAN","q":"Pacific, for one"},{"n":89,"d":"A","r":22,"c":6,"a":"TELEGRAM","q":"Message from the monarch at 100"},{"n":90,"d":"A","r":22,"c":18,"a":"MUSTARD","q":"Keen as ___"},{"n":93,"d":"A","r":24,"c":1,"a":"EMU","q":"Bird on Australia's coat of arms"},{"n":94,"d":"A","r":24,"c":6,"a":"LAVENDER","q":"Norfolk's purple crop"},{"n":95,"d":"A","r":24,"c":15,"a":"FOUNTAIN","q":"Type of pen"},{"n":1,"d":"D","r":0,"c":0,"a":"ASTEROID","q":"Ceres, for one"},{"n":2,"d":"D","r":0,"c":2,"a":"STATION","q":"Rank, or where to catch a train"},{"n":3,"d":"D","r":0,"c":4,"a":"NEST","q":"___ egg (savings)"},{"n":4,"d":"D","r":0,"c":6,"a":"LATTE","q":"Caf\u00e9 order with steamed milk"},{"n":6,"d":"D","r":0,"c":10,"a":"NET","q":"What's left after deductions"},{"n":7,"d":"D","r":0,"c":12,"a":"EARL","q":"Grey tea's namesake"},{"n":8,"d":"D","r":0,"c":14,"a":"VANILLA","q":"Plain, unadventurous"},{"n":9,"d":"D","r":0,"c":16,"a":"LOG","q":"Ship's diary"},{"n":10,"d":"D","r":0,"c":18,"a":"BAN","q":"Outlaw"},{"n":11,"d":"D","r":0,"c":20,"a":"LADE","q":"Load, as a ship"},{"n":12,"d":"D","r":0,"c":22,"a":"ARTICHOKE","q":"Jerusalem vegetable"},{"n":13,"d":"D","r":1,"c":8,"a":"RAILWAY","q":"The ___ Children (E. Nesbit)"},{"n":14,"d":"D","r":1,"c":24,"a":"SPANIEL","q":"King Charles, for one"},{"n":22,"d":"D","r":4,"c":10,"a":"TIGER","q":"Golfer Woods"},{"n":25,"d":"D","r":4,"c":18,"a":"LOAN","q":"Something borrowed"},{"n":27,"d":"D","r":5,"c":4,"a":"INK","q":"Tattoo"},{"n":28,"d":"D","r":5,"c":12,"a":"CASSEROLE","q":"Hotpot, say"},{"n":29,"d":"D","r":5,"c":16,"a":"LEMONADE","q":"What to make when life gives you lemons"},{"n":32,"d":"D","r":6,"c":6,"a":"SPECTRE","q":"Spook"},{"n":34,"d":"D","r":6,"c":20,"a":"ESTUARY","q":"Where a river meets the sea"},{"n":36,"d":"D","r":8,"c":2,"a":"SPA","q":"Bath, for one"},{"n":41,"d":"D","r":9,"c":0,"a":"AWE","q":"Shock and ___"},{"n":42,"d":"D","r":9,"c":4,"a":"RESET","q":"Start again"},{"n":43,"d":"D","r":9,"c":8,"a":"TREND","q":"Fad"},{"n":44,"d":"D","r":9,"c":24,"a":"DENT","q":"Make a ___ in (reduce)"},{"n":47,"d":"D","r":10,"c":10,"a":"INSERT","q":"Leaflet in a magazine"},{"n":49,"d":"D","r":10,"c":18,"a":"DECANTER","q":"Vessel for port"},{"n":50,"d":"D","r":10,"c":22,"a":"TEA","q":"Builder's brew"},{"n":51,"d":"D","r":11,"c":14,"a":"RIM","q":"Brim"},{"n":53,"d":"D","r":12,"c":2,"a":"ILL","q":"Poorly"},{"n":56,"d":"D","r":13,"c":0,"a":"SPELL","q":"Stint, or charm"},{"n":59,"d":"D","r":14,"c":6,"a":"PRISM","q":"Light splitter"},{"n":61,"d":"D","r":14,"c":16,"a":"LEASE","q":"New ___ of life"},{"n":62,"d":"D","r":14,"c":20,"a":"SALMON","q":"Pinkish orange"},{"n":63,"d":"D","r":14,"c":22,"a":"IDOL","q":"Pop star, or graven image"},{"n":64,"d":"D","r":14,"c":24,"a":"ELASTIC","q":"Flexible"},{"n":65,"d":"D","r":15,"c":4,"a":"TANGERINE","q":"Orange shade"},{"n":66,"d":"D","r":15,"c":8,"a":"YEW","q":"Longbow wood"},{"n":67,"d":"D","r":16,"c":2,"a":"CANAL","q":"Venetian street"},{"n":69,"d":"D","r":16,"c":12,"a":"RATIONALE","q":"Logic behind it"},{"n":71,"d":"D","r":17,"c":10,"a":"CARDIGAN","q":"Earl whose name became knitwear"},{"n":72,"d":"D","r":17,"c":14,"a":"NOVEL","q":"Fresh"},{"n":77,"d":"D","r":19,"c":8,"a":"GAOL","q":"Clink"},{"n":78,"d":"D","r":19,"c":18,"a":"YEOMAN","q":"Beefeater"},{"n":79,"d":"D","r":19,"c":22,"a":"SPRAIN","q":"Twisted ankle"},{"n":80,"d":"D","r":20,"c":0,"a":"PLOT","q":"Allotment, or scheme"},{"n":81,"d":"D","r":20,"c":6,"a":"MOTEL","q":"Roadside stop"},{"n":86,"d":"D","r":21,"c":16,"a":"HERO","q":"Champion"},{"n":88,"d":"D","r":22,"c":2,"a":"ELM","q":"Tree hit by a Dutch disease"},{"n":91,"d":"D","r":22,"c":20,"a":"SEA","q":"Main"},{"n":92,"d":"D","r":22,"c":24,"a":"DOE","q":"Hind"}]};
+const W=P.w,H=P.h,ans={},cellWords={},num={};
+const key=(r,c)=>r+'_'+c;
+P.clues.forEach((cl,i)=>{cl.i=i;cl.cells=[];for(let k=0;k<cl.a.length;k++){const r=cl.d=='A'?cl.r:cl.r+k,c=cl.d=='A'?cl.c+k:cl.c,id=key(r,c);ans[id]=cl.a[k];cl.cells.push(id);(cellWords[id]=cellWords[id]||{})[cl.d]=cl}num[key(cl.r,cl.c)]=cl.n});
+const ids=Object.keys(ans);
+const state={},by={},bad=new Set(),rev=new Set();
+let cur=null,dir='A',db=null,me=null,user=null;
+const COLS=['#123a8c','#c0392b','#1d7a46','#7b3fb0','#c4620b','#0f7d8c','#a8326e'];
+const colorOf=id=>{if(!id)return '#0b1d40';let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))|0;return COLS[Math.abs(h)%COLS.length]};
+const g=document.getElementById('grid'),sc=document.getElementById('scroller'),kb=document.getElementById('kb');
+let html='';
+for(let r=0;r<H;r++)for(let c=0;c<W;c++){const id=key(r,c);html+=ans[id]?`<div class="c" data-id="${id}">${num[id]?`<sup>${num[id]}</sup>`:''}<span></span></div>`:'<div class="c b"></div>'}
+g.innerHTML=html;
+const el={};g.querySelectorAll('[data-id]').forEach(d=>el[d.dataset.id]=d);
+['A','D'].forEach(d=>{document.getElementById(d).innerHTML=P.clues.filter(c=>c.d==d).map(c=>`<li data-i="${c.i}"><span>${c.n}</span><span class="q">${c.q} (${c.a.length})</span></li>`).join('')});
+const li={};document.querySelectorAll('li[data-i]').forEach(l=>li[l.dataset.i]=l);
+const LS='biggerxw1';
+try{const s=JSON.parse(localStorage.getItem(LS)||'{}');for(const k in s)if(ans[k])state[k]=s[k]}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}};
+const word=()=>cur&&(cellWords[cur][dir]||cellWords[cur][dir=='A'?'D':'A']);
+function paint(){
+  const w=word(),inW=new Set(w?w.cells:[]);
+  if(w)dir=w.d;
+  for(const id of ids){const e=el[id];e.lastChild.textContent=state[id]||'';e.style.color=state[id]?colorOf(by[id]):'';
+    e.classList.toggle('w',inW.has(id));e.classList.toggle('cur',id===cur);e.classList.toggle('bad',bad.has(id));e.classList.toggle('rev',rev.has(id))}
+  for(const cl of P.clues){li[cl.i].classList.toggle('on',w===cl);li[cl.i].classList.toggle('done',cl.cells.every(x=>state[x]))}
+  const q=document.getElementById('cq');
+  q.firstChild.textContent=w?`${w.n} ${w.d=='A'?'across':'down'}`:'Tap a square to start';
+  q.lastChild.textContent=w?`${w.q} (${w.a.length})`:'';
+  document.getElementById('solved').classList.toggle('show',ids.every(i=>state[i]===ans[i]));
+  renderWho();
+}
+function show(){if(!cur)return;const e=el[cur],cs=e.offsetWidth;const x=e.offsetLeft,y=e.offsetTop;
+  if(x<sc.scrollLeft+cs||x>sc.scrollLeft+sc.clientWidth-2*cs)sc.scrollLeft=x-sc.clientWidth/2;
+  if(y<sc.scrollTop+cs||y>sc.scrollTop+sc.clientHeight-2*cs)sc.scrollTop=y-sc.clientHeight/2}
+function select(id,d){cur=id;if(d)dir=d;else if(!cellWords[id][dir])dir=dir=='A'?'D':'A';paint();show();kb.focus({preventScroll:true})}
+g.addEventListener('click',e=>{const t=e.target.closest('[data-id]');if(!t)return;const id=t.dataset.id;
+  if(id===cur&&cellWords[id].A&&cellWords[id].D)dir=dir=='A'?'D':'A';select(id)});
+document.querySelectorAll('li[data-i]').forEach(l=>l.addEventListener('click',()=>{const cl=P.clues[l.dataset.i];
+  const first=cl.cells.find(x=>!state[x])||cl.cells[0];select(first,cl.d)}));
+function step(n){const w=word();if(!w)return;const i=w.cells.indexOf(cur)+n;if(i>=0&&i<w.cells.length){cur=w.cells[i];paint();show()}}
+function jump(n){const list=[...P.clues.filter(c=>c.d=='A'),...P.clues.filter(c=>c.d=='D')];const w=word();let i=w?list.indexOf(w):-1;
+  for(let k=0;k<list.length;k++){i=(i+n+list.length)%list.length;if(list[i].cells.some(x=>!state[x])||k==list.length-1)break}
+  const cl=list[i];select(cl.cells.find(x=>!state[x])||cl.cells[0],cl.d)}
+const pend={},busy={};
+async function flush(id){if(!db||busy[id])return;busy[id]=true;
+  try{while(id in pend){const v=pend[id];delete pend[id];const d=db.collection('cells').doc(id);
+    if(v)await d.set({v,by:me||''});else await d.delete()}}
+  catch(e){setStatus(false,'Not saving — you may need edit access')}
+  busy[id]=false}
+function setCell(id,v){if((state[id]||'')===v)return;bad.delete(id);if(v)state[id]=v;else delete state[id];by[id]=me;
+  if(v){el[id].classList.remove('pop');void el[id].offsetWidth;el[id].classList.add('pop')}
+  saveLocal();pend[id]=v;flush(id)}
+function type(ch){if(!cur)return;setCell(cur,ch);const w=word();if(w){const i=w.cells.indexOf(cur);const nxt=w.cells.slice(i+1).find(x=>!state[x]);if(nxt)cur=nxt;else if(i<w.cells.length-1)cur=w.cells[i+1]}paint();show()}
+function back(){if(!cur)return;if(state[cur])setCell(cur,'');else{step(-1);setCell(cur,'')}paint()}
+kb.value=' ';
+kb.addEventListener('input',()=>{const v=kb.value;if(v==='')back();else{const m=v.replace(/[^a-z]/gi,'');if(m)type(m.slice(-1).toUpperCase())}kb.value=' '});
+kb.addEventListener('keydown',e=>{const k=e.key;
+  if(k=='Backspace'){e.preventDefault();back()}
+  else if(k=='Delete'){e.preventDefault();if(cur){setCell(cur,'');paint()}}
+  else if(k.startsWith('Arrow')){e.preventDefault();const d=k=='ArrowLeft'||k=='ArrowRight'?'A':'D',n=k=='ArrowLeft'||k=='ArrowUp'?-1:1;
+    if(dir!=d&&cellWords[cur]&&cellWords[cur][d]){dir=d;paint();return}
+    let [r,c]=cur.split('_').map(Number);do{d=='A'?c+=n:r+=n}while(r>=0&&r<H&&c>=0&&c<W&&!ans[key(r,c)]);
+    if(ans[key(r,c)])select(key(r,c),d)}
+  else if(k=='Tab'||k=='Enter'){e.preventDefault();jump(e.shiftKey?-1:1)}
+  else if(k==' '){e.preventDefault();if(cur&&cellWords[cur].A&&cellWords[cur].D){dir=dir=='A'?'D':'A';paint()}}
+  else if(/^[a-z]$/i.test(k)&&!e.metaKey&&!e.ctrlKey){e.preventDefault();type(k.toUpperCase())}});
+document.addEventListener('keydown',e=>{if(document.activeElement!==kb&&/^[a-z]$/i.test(e.key)&&cur&&!e.metaKey&&!e.ctrlKey){kb.focus();e.preventDefault();type(e.key.toUpperCase())}});
+document.getElementById('prev').onclick=()=>jump(-1);
+document.getElementById('next').onclick=()=>jump(1);
+document.getElementById('cq').onclick=()=>{if(!cur)return jump(1);if(cellWords[cur].A&&cellWords[cur].D)dir=dir=='A'?'D':'A';paint();kb.focus({preventScroll:true})};
+const zb=document.getElementById('zoom');
+zb.onclick=()=>{const f=g.classList.toggle('fit');zb.textContent=f?'Zoom in':'Whole grid';show()};
+if(innerWidth>=900)zb.click();
+document.getElementById('chkW').onclick=()=>{const w=word();if(!w)return;w.cells.forEach(x=>{if(state[x]&&state[x]!==ans[x])bad.add(x)});paint()};
+document.getElementById('chkA').onclick=()=>{ids.forEach(x=>{if(state[x]&&state[x]!==ans[x])bad.add(x)});paint()};
+document.getElementById('revL').onclick=()=>{if(!cur)return;rev.add(cur);setCell(cur,ans[cur]);paint();kb.focus({preventScroll:true})};
+const dlg=document.getElementById('dlg');
+document.getElementById('clr').onclick=()=>dlg.classList.add('show');
+document.getElementById('no').onclick=()=>dlg.classList.remove('show');
+document.getElementById('yes').onclick=()=>{dlg.classList.remove('show');bad.clear();rev.clear();ids.forEach(x=>{if(state[x])setCell(x,'')});paint()};
+function setStatus(live,txt){const s=document.getElementById('status');s.classList.toggle('live',live);s.lastChild.textContent=txt}
+const names={};
+async function renderWho(){const counts={};for(const id of ids)if(state[id]){const b=by[id]||'';counts[b]=(counts[b]||0)+1}
+  const keys=Object.keys(counts).filter(Boolean);
+  if(user&&keys.some(k=>!(k in names))){try{const ps=await user.profiles(keys);keys.forEach(k=>names[k]=(ps&&ps[k]&&ps[k].name)||'')}catch(e){keys.forEach(k=>names[k]='')}}
+  const filled=ids.filter(i=>state[i]).length;
+  const w=document.getElementById('who');w.textContent='';
+  const t=document.createElement('span');t.textContent=`${filled} of ${ids.length} squares filled`;w.appendChild(t);
+  keys.sort((a,b)=>counts[b]-counts[a]).forEach(k=>{const s=document.createElement('span'),b=document.createElement('b');b.style.background=colorOf(k);s.appendChild(b);
+    s.appendChild(document.createTextNode(`${k===me?'You':(names[k]||'A friend')} · ${counts[k]}`));w.appendChild(s)})}
+paint();
+setStatus(false,'Connecting…');
+(async()=>{
+  const timer=setTimeout(()=>{if(!db)setStatus(false,'Solo — this device only')},10000);
+  try{
+    const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+    user=u;if(u){try{me=await u.id()}catch(e){}}
+    if(!d){clearTimeout(timer);setStatus(false,'Solo — sign in to play together');return}
+    db=d;
+    db.collection('cells').onSnapshot(snap=>{clearTimeout(timer);
+      const docs=Array.isArray(snap)?snap:(snap&&snap.docs)||[];const seen=new Set();
+      for(const doc of docs){const id=doc.id;const data=typeof doc.data=='function'?doc.data():doc.data;if(!ans[id]||!data)continue;seen.add(id);
+        if(id in pend||busy[id])continue;const v=String(data.v||'').toUpperCase().slice(0,1);
+        if(state[id]!==v&&v){state[id]=v;if(v===ans[id])bad.delete(id)}by[id]=typeof data.by=='string'?data.by:''}
+      for(const id of ids)if(!seen.has(id)&&state[id]&&!(id in pend)&&!busy[id]){delete state[id];delete by[id]}
+      saveLocal();setStatus(true,'Live — everyone sees the same grid');paint()},
+      err=>{clearTimeout(timer);setStatus(false,'Solo — couldn’t reach the shared grid')});
+  }catch(e){clearTimeout(timer);setStatus(false,'Solo — this device only')}
+})();
+}
+</script>
+</body>
+</html>
